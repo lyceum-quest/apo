@@ -26,8 +26,10 @@ kaifile = Std.kaifile([
 	Task("build", [Use("dev"), Run(["roc", "build", "cli/main.roc", "--output=apo"])]),
 
 	# The package's expects: every module's checks, without models or network.
-	# --no-cache works around Roc returning wrong results after `kai run build` compiled the same modules. Remove it when
-	# https://github.com/thebrandonlucas/roc-issues/tree/master/bugs/BUG-020-test-after-build-wrong-constant passes.
+	# --no-cache works around Roc returning wrong results after `kai run build` compiled the same modules
+	# (https://github.com/thebrandonlucas/roc-issues/tree/master/archive/BUG-020-test-after-build-wrong-constant,
+	# fixed between nightly-2026-11-07-ad3a5d2 and nightly-2026-11-09-9e85de7). Remove it once the dev shell's Roc
+	# is nightly-2026-11-09-9e85de7 or later.
 	Task("test", [Use("dev"), Run(["roc", "test", "package/main.roc", "--no-cache"])]),
 
 	# Builds the deterministic stand-in model the end-to-end tests run through the command protocol.
