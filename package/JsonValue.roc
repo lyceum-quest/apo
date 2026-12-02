@@ -31,6 +31,28 @@ JsonValue := [
 		Ok(parsed.json)
 	}
 
+	## Every complete JSON object in a text, in order, without the objects inside them. A model may wrap its answer in
+	## prose or answer twice.
+	objects : Str -> List(JsonValue)
+	objects = |text| {
+		bytes = text.to_utf8()
+		var $out = []
+		var $at = 0
+		while $at < bytes.len() {
+			parsed = if (bytes.get($at) == Ok('{')) value(bytes, $at, 0) else Err("")
+			match parsed {
+				Ok(p) => {
+					$out = $out.append(p.json)
+					$at = p.next
+				}
+				Err(_) => {
+					$at = $at + 1
+				}
+			}
+		}
+		$out
+	}
+
 	encode : JsonValue -> Str
 	encode = |json| match json {
 		Object(fields) => "{${Str.join_with(fields.map(|(k, v)| "${quote(k)}:${encode(v)}"), ",")}}"
@@ -423,3 +445,5 @@ expect JsonValue.canonical(JsonValue.object([("b", JsonValue.u64(2)), ("a", Json
 expect JsonValue.decode("\"\\ud83d\\ude00\"") == Ok(JsonValue.str("😀"))
 
 expect JsonValue.merge(JsonValue.object([("a", JsonValue.u64(1)), ("o", JsonValue.object([("x", JsonValue.u64(1))]))]), JsonValue.object([("o", JsonValue.object([("y", JsonValue.u64(2))]))])) == JsonValue.object([("a", JsonValue.u64(1)), ("o", JsonValue.object([("x", JsonValue.u64(1)), ("y", JsonValue.u64(2))]))])
+
+expect JsonValue.objects("a {\"x\": {\"y\": 1}} b {\"z\": 2} {\"cut\": ").len() == 2

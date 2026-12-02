@@ -76,6 +76,25 @@ Steps :: [].{
 		JsonValue.decode(text).map_err(|m| "the reply's JSON is invalid: ${m}")
 	}
 
+	## The answer in a reply: its last JSON object that passes `check`, else what is wrong with the last one. A model
+	## sometimes answers, writes "Wait, let me correct this" and answers again, perhaps cut off: the last complete answer
+	## is its own correction.
+	answer : Str, (JsonValue -> Try(a, Str)) -> Try(a, Str)
+	answer = |content, check| match JsonValue.objects(content) {
+		[] => check(reply_object(content)?)
+		found => {
+			var $i = found.len()
+			while $i > 0 {
+				$i = $i - 1
+				match check(found.get($i) ?? JsonValue.null) {
+					Ok(found_answer) => return Ok(found_answer)
+					Err(_) => {}
+				}
+			}
+			check(found.get(found.len() - 1) ?? JsonValue.null)
+		}
+	}
+
 	single_line : Str -> Bool
 	single_line = |text| text.trim() != "" and !text.contains("\t") and !text.contains("\n") and !text.contains("\r")
 
@@ -182,3 +201,14 @@ expect {
 expect Steps.symbol("—") and Steps.symbol(",") and !Steps.symbol("καί")
 
 expect Steps.symbol("⟦") and Steps.symbol("⟧")
+
+# A model that answers, corrects itself and answers again: the correction is used.
+expect Steps.answer("```json\n{\"prose_translation\": \"First.\"}\n```\n\nWait, let me correct this.\n\n```json\n{\"prose_translation\": \"Second.\"}\n```", Steps.check_translation) == Ok({ prose: "Second." })
+
+# A correction cut off before it ends: the complete answer before it is used.
+expect Steps.answer("{\"prose_translation\": \"First.\"}\n\nWait, let me re-check.\n\n{\"prose_translation\": \"Sec", Steps.check_translation) == Ok({ prose: "First." })
+
+# Complete gloss entries inside a cut-off answer are not answers on their own.
+expect Steps.answer("{\"glosses\": [{\"id\": \"1\", \"gloss\": \"and\"}, {\"id\": \"3\", \"gloss\": \".\"}]}\nWait:\n{\"glosses\": [{\"id\": \"1\", \"gloss\": \"also\"}, {\"id\"", |r| Steps.check_glosses(oga, sentence, ["u", "PUNCT"], r)) == Ok([("1", "and"), ("3", ".")])
+
+expect Steps.answer("no JSON here", Steps.check_translation).is_err()

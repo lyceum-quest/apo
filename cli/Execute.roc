@@ -58,14 +58,14 @@ Execute :: [].{
 			if !ctx.cache.contains(translate_hash) and $generated >= count {
 				$more = Bool.False
 			} else {
-				translation = answer!(ctx, TranslateSentence, item, translate_hash, translate_call, |content| Steps.check_translation(Steps.reply_object(content)?))?
+				translation = answer!(ctx, TranslateSentence, item, translate_hash, translate_call, |content| Steps.answer(content, Steps.check_translation))?
 				translated = Steps.merge_translation(sentence, i, "en", translation.value)
 				gloss_call = { system: job.gloss.system, user: JsonValue.canonical(Steps.gloss_input(spec, translated)), max_tokens: job.gloss.max_tokens }
 				gloss_hash = hash!(job.model, gloss_call)?
 				if !ctx.cache.contains(gloss_hash) and !translation.called and $generated >= count {
 					$more = Bool.False
 				} else {
-					glosses = answer!(ctx, GlossTokens, item, gloss_hash, gloss_call, |content| Steps.check_glosses(spec, translated, ["u", "PUNCT"], Steps.reply_object(content)?))?
+					glosses = answer!(ctx, GlossTokens, item, gloss_hash, gloss_call, |content| Steps.answer(content, |r| Steps.check_glosses(spec, translated, ["u", "PUNCT"], r)))?
 					$done = $done.append(Steps.merge_glosses(translated, glosses.value))
 					if translation.called or glosses.called {
 						$generated = $generated + 1
@@ -88,7 +88,7 @@ Execute :: [].{
 		for passage in job.work.passages {
 			if passage.tokens.all(|t| $finished.contains(t)) {
 				call = { system: job.passage.system, user: JsonValue.canonical(Steps.passage_input(spec, $done, passage)), max_tokens: job.passage.max_tokens }
-				translation = answer!(ctx, TranslatePassage, "passage ${passage.label}", hash!(job.model, call)?, call, |content| Steps.check_translation(Steps.reply_object(content)?))?
+				translation = answer!(ctx, TranslatePassage, "passage ${passage.label}", hash!(job.model, call)?, call, |content| Steps.answer(content, Steps.check_translation))?
 				$units = $units.append(Steps.unit(passage, translation.value))
 			}
 		}
