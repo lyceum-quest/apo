@@ -125,8 +125,9 @@ Steps :: [].{
 	}
 
 	## A form with no letters or digits (punctuation), which may gloss as itself.
+	## Westcott-Hort's double brackets ⟦ ⟧ around doubtful text are rows of their own, which OGA tags as words.
 	symbol : Str -> Bool
-	symbol = |form| ["·", "·", "—", "–", "‘", "’", "“", "”", "«", "»", "…", ";", "᾽", "ʼ", "†"].contains(form) or form.to_utf8().all(|b| b < 128 and !((b >= 'a' and b <= 'z') or (b >= 'A' and b <= 'Z') or (b >= '0' and b <= '9')))
+	symbol = |form| ["·", "·", "—", "–", "‘", "’", "“", "”", "«", "»", "…", ";", "᾽", "ʼ", "†", "⟦", "⟧"].contains(form) or form.to_utf8().all(|b| b < 128 and !((b >= 'a' and b <= 'z') or (b >= 'A' and b <= 'Z') or (b >= '0' and b <= '9')))
 
 	merge_glosses : Conllu.Sentence, List((Str, Str)) -> Conllu.Sentence
 	merge_glosses = |s, glosses| {
@@ -179,3 +180,5 @@ expect {
 }
 
 expect Steps.symbol("—") and Steps.symbol(",") and !Steps.symbol("καί")
+
+expect Steps.symbol("⟦") and Steps.symbol("⟧")
